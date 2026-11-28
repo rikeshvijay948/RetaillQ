@@ -129,6 +129,7 @@ All 34 tests run across Linux and Windows in continuous integration on every com
 | `GET` | `/api/channels` | Sales distribution breakdown by channel (In-Store vs Online) |
 | `GET` | `/api/top-products` | Top revenue-driving products (`limit` and `sort_by` params) |
 | `GET` | `/api/inventory` | Catalog of 25 products with computed DOI runway and ROP |
+| `GET` | `/api/products/{id}` | Product performance details, inventory runway, and risk profile by ID, SKU, or name |
 | `GET` | `/api/inventory/summary` | High-level stock health score and total reorder valuation |
 | `GET` | `/api/inventory/abc` | Pareto ABC classification (Class A 70%, Class B 20%, Class C 10%) |
 | `GET` | `/api/inventory/eoq` | Economic Order Quantity (EOQ) optimization and order interval days |

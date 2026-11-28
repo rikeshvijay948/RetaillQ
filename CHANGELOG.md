@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.1] - 2026-11-28
+
+### Added
+- **Product Details REST Endpoint (`GET /api/products/{identifier}`)**:
+  - Exposes comprehensive product specifications, sales velocity, DOI runway, and risk status by numeric ID, SKU, or product name.
+  - Returns standard HTTP 404 for non-existent items.
+- **Enhanced Product Lookup Engine**:
+  - Extended `analytics.get_product_details()` to support direct numeric primary key ID lookup alongside SKU and name.
+- **Test Suite Expansion**:
+  - Added unit and integration test coverage for product lookup in `tests/test_analytics.py` and `tests/test_api.py` (50 automated tests total).
+
+---
+
 ## [1.2.0] - 2026-11-14
 
 ### Added
