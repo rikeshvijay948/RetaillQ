@@ -87,6 +87,11 @@ def test_product_details_lookup():
     assert partial["found"] is True
     assert "Espresso" in partial["name"]
 
+    # Numeric ID search
+    by_id = analytics.get_product_details("15")
+    assert by_id["found"] is True
+    assert by_id["sku"] == "SKU-HOM-005"
+
     # Not found search
     missing = analytics.get_product_details("iPhone 16 Pro Max")
     assert missing["found"] is False

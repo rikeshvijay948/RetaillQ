@@ -6,7 +6,7 @@ Single-command startup: python app.py
 
 import os
 from dotenv import load_dotenv, find_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,7 +27,7 @@ database.init_db(force_reseed=False)
 app = FastAPI(
     title="RetailIQ - Sales & Inventory Copilot",
     description="Deterministic retail operations engine with evidence-grounded Gemini AI copilot.",
-    version="1.0.0"
+    version="1.2.1"
 )
 
 # Enable CORS for local convenience
@@ -108,6 +108,18 @@ async def get_top_products(limit: int = 5, sort_by: str = "revenue"):
 async def get_inventory():
     """Returns full product catalog with computed DOI runway, ADS velocity, and ROP."""
     return analytics.get_inventory_health()
+
+
+@app.get("/api/products/{identifier}")
+async def get_product_details(identifier: str):
+    """
+    Returns detailed product specifications, sales velocity, DOI runway,
+    financial performance, and risk status by product ID, SKU, or name.
+    """
+    product = analytics.get_product_details(identifier)
+    if not product.get("found"):
+        raise HTTPException(status_code=404, detail=product.get("message", f"Product '{identifier}' not found"))
+    return product
 
 
 @app.get("/api/risks")

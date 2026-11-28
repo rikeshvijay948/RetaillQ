@@ -285,15 +285,25 @@ def get_product_details(product_name: str) -> Dict[str, Any]:
     conn = get_db_connection()
     cur = conn.cursor()
 
-    # Exact match first (case-insensitive)
-    cur.execute("""
-        SELECT 
-            id, sku, name, category, unit_cost, selling_price,
-            current_stock, safety_stock, reorder_point as reorder_level,
-            lead_time_days, supplier_name
-        FROM products
-        WHERE LOWER(name) = LOWER(?) OR LOWER(sku) = LOWER(?)
-    """, (search_term, search_term))
+    # Exact match first (by numeric ID, or case-insensitive name/SKU)
+    if search_term.isdigit():
+        cur.execute("""
+            SELECT 
+                id, sku, name, category, unit_cost, selling_price,
+                current_stock, safety_stock, reorder_point as reorder_level,
+                lead_time_days, supplier_name
+            FROM products
+            WHERE id = ? OR LOWER(name) = LOWER(?) OR LOWER(sku) = LOWER(?)
+        """, (int(search_term), search_term, search_term))
+    else:
+        cur.execute("""
+            SELECT 
+                id, sku, name, category, unit_cost, selling_price,
+                current_stock, safety_stock, reorder_point as reorder_level,
+                lead_time_days, supplier_name
+            FROM products
+            WHERE LOWER(name) = LOWER(?) OR LOWER(sku) = LOWER(?)
+        """, (search_term, search_term))
     row = cur.fetchone()
 
     # Substring match if exact match not found

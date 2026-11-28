@@ -181,3 +181,23 @@ def test_api_inventory_forecast(client):
     assert data["forecast_horizon_days"] == 7
     assert data["total_projected_revenue"] > 10000.0
     assert len(data["products"]) == 25
+
+
+def test_api_product_details_found_and_not_found(client):
+    """GET /api/products/{identifier} returns product details by SKU/ID or 404."""
+    # Lookup by SKU
+    res = client.get("/api/products/SKU-ELC-001")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["name"] == "Ultra ANC Wireless Headphones"
+    assert data["sku"] == "SKU-ELC-001"
+    assert data["found"] is True
+
+    # Lookup by numeric ID
+    res_id = client.get("/api/products/15")
+    assert res_id.status_code == 200
+    assert res_id.json()["sku"] == "SKU-HOM-005"
+
+    # Lookup non-existent product returns 404
+    res_404 = client.get("/api/products/NonExistentProductXYZ")
+    assert res_404.status_code == 404
