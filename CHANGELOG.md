@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-08
+
+### Added
+- **Constrained Reorder Budget Simulator (`analytics.simulate_reorder_budget`)**:
+  - Prioritizes at-risk SKUs by runway urgency (`CRITICAL` first) to allocate limited replenishment capital without overspending.
+  - Computes per-SKU funded quantities, coverage percentages, projected post-restock runway, and deferred items.
+  - Exposed via `GET /api/inventory/reorder-plan?budget=5000`.
+- **Enriched Channel Performance Analytics**:
+  - Extended `analytics.get_channel_breakdown()` with revenue share percentage, gross margin percentage, and Average Order Value (AOV) across In-Store and Online channels.
+- **Copilot Intent Expansion**:
+  - Added `REORDER_BUDGET_PLAN` (with automatic dollar amount extraction) and `CHANNEL_PERFORMANCE` intents and deterministic grounded answers in `copilot.py`.
+- **Test Suite & Documentation Updates**:
+  - Added 5 unit, API, and Copilot tests across `tests/` bringing total automated coverage to **55 passing tests**.
+  - Updated `README.md` test count, API reference, and sample Copilot queries.
+
+---
+
 ## [1.2.1] - 2026-11-28
 
 ### Added

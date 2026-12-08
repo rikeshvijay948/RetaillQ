@@ -45,13 +45,13 @@ Visit **[http://localhost:8000](http://localhost:8000)**.
 
 ## 🧪 Automated Test Suite
 
-RetailIQ includes an extensive 34-test automated verification suite covering database integrity, mathematical constraints, risk thresholds, API responses, and zero-hallucination guarantees:
+RetailIQ includes an extensive 55-test automated verification suite covering database integrity, mathematical constraints, risk thresholds, API responses, and zero-hallucination guarantees:
 
 ```bash
 pytest -v
 ```
 
-All 34 tests run across Linux and Windows in continuous integration on every commit and pull request.
+All 55 tests run across Linux and Windows in continuous integration on every commit and pull request.
 
 ---
 
@@ -136,6 +136,7 @@ All 34 tests run across Linux and Windows in continuous integration on every com
 | `GET` | `/api/inventory/turnover` | Annualized inventory turnover ratio, DSI, and slow-moving stock analysis |
 | `GET` | `/api/inventory/gmroi` | Gross Margin Return on Investment (GMROI) and 4-quadrant product matrix |
 | `GET` | `/api/inventory/forecast` | Predictive demand forecast, statistical safety stock, and stockout probability |
+| `GET` | `/api/inventory/reorder-plan` | Prioritized purchase order allocation under a fixed replenishment budget |
 | `GET` | `/api/risks` | Imminent stockout risk SKUs sorted by runway urgency |
 | `GET` | `/api/suppliers` | Supplier lead times, supplied SKUs, and risk exposure |
 | `GET` | `/api/export/purchase-orders` | Downloadable CSV purchase orders for products needing reorder |
@@ -154,6 +155,8 @@ All 34 tests run across Linux and Windows in continuous integration on every com
 - *"What is our ABC inventory classification?"* → 70/20/10 Pareto breakdown with inventory control strategies.
 - *"What are our recommended EOQ batch sizes?"* → Wilson formula batch sizing balancing holding vs order costs.
 - *"What is our inventory turnover ratio and slow moving stock?"* → Turnover ratio ($35.65\times$), Days Sales of Inventory, and tied-up capital.
+- *"Simulate a $5,000 restock budget plan"* → Prioritizes highest-urgency stockouts within capital constraints.
+- *"How much do we sell online vs in-store?"* → Compares In-Store vs. Online revenue share, margin, and AOV.
 - *"Who are our suppliers?"* → Summarizes supplier lead times, product volume, and risk exposure.
 - *"Do we sell iPhones?"* → Explicitly confirms item is not in the dataset (zero hallucination).
 
