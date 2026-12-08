@@ -27,7 +27,7 @@ database.init_db(force_reseed=False)
 app = FastAPI(
     title="RetailIQ - Sales & Inventory Copilot",
     description="Deterministic retail operations engine with evidence-grounded Gemini AI copilot.",
-    version="1.2.1"
+    version="1.3.0"
 )
 
 # Enable CORS for local convenience
@@ -168,6 +168,14 @@ async def get_gmroi_analysis():
 async def get_demand_forecast(days: int = 7):
     """Returns predictive demand forecasts, dynamic statistical safety stocks, and stockout probabilities."""
     return analytics.get_demand_forecast(horizon_days=days)
+
+
+@app.get("/api/inventory/reorder-plan")
+async def get_reorder_budget_plan(budget: float = 5000.0):
+    """Simulates prioritized purchase order allocation under a fixed replenishment budget."""
+    if budget < 0:
+        raise HTTPException(status_code=400, detail="Budget must be a non-negative amount.")
+    return analytics.simulate_reorder_budget(budget=budget)
 
 
 @app.get("/api/export/purchase-orders")

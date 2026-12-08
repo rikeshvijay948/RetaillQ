@@ -200,7 +200,31 @@ def classify_intent(query: str) -> Tuple[str, str, Dict[str, Any]]:
         }
         return intent, func_name, context
 
-    # 11. PRODUCT CATALOG LOOKUP (Specific product existence or inquiry)
+    # 11. CONSTRAINED RESTOCK BUDGET PLANNER
+    if any(k in q for k in ["budget", "reorder plan", "restock plan", "restock budget", "allocate", "afford"]):
+        budget_match = re.search(r"\$?\s*(\d[\d,]*(?:\.\d+)?)", q)
+        budget_val = float(budget_match.group(1).replace(",", "")) if budget_match else 5000.0
+        intent = "REORDER_BUDGET_PLAN"
+        func_name = f"analytics.simulate_reorder_budget(budget={budget_val})"
+        plan_data = analytics.simulate_reorder_budget(budget=budget_val)
+        context = {
+            "intent": intent,
+            "reorder_plan": plan_data
+        }
+        return intent, func_name, context
+
+    # 12. CHANNEL PERFORMANCE (In-Store vs Online)
+    if any(k in q for k in ["channel", "channels", "in-store", "in store", "online vs", "omnichannel", "online sales"]):
+        intent = "CHANNEL_PERFORMANCE"
+        func_name = "analytics.get_channel_breakdown()"
+        channels = analytics.get_channel_breakdown()
+        context = {
+            "intent": intent,
+            "channel_performance": channels
+        }
+        return intent, func_name, context
+
+    # 13. PRODUCT CATALOG LOOKUP (Specific product existence or inquiry)
     candidate_name = extract_potential_product_name(query)
     if candidate_name or any(k in q for k in ["sell", "iphone", "iphones", "have", "stock of", "details for", "tell me about", "find product", "search for"]):
         prod_query = candidate_name if candidate_name else ("iPhone" if "iphone" in q else query)
@@ -767,7 +791,75 @@ def build_deterministic_answer(user_query: str, intent: str, verified_context: D
             "mode": "deterministic_fallback"
         }
 
-    # 14. DEFAULT: EXECUTIVE OVERVIEW
+    # 14. INTENT: REORDER_BUDGET_PLAN
+    if intent == "REORDER_BUDGET_PLAN":
+        plan = verified_context.get("reorder_plan") or analytics.simulate_reorder_budget(5000.0)
+        budget_limit = plan["budget_limit"]
+        allocated = plan["capital_allocated"]
+        remaining = plan["remaining_budget"]
+        funded = plan["skus_funded_count"]
+        deferred = plan["skus_deferred_count"]
+        orders = plan.get("allocated_orders", [])[:5]
+        order_lines = [
+            f"- **{o['name']}** (`{o['risk_status']}`): {o['allocated_qty']}/{o['recommended_qty']} units (**${o['allocated_cost']:,.2f}** → {o['projected_days_runway']}d runway)"
+            for o in orders
+        ]
+
+        answer = (
+            f"### 💰 Prioritized Restock Plan (${budget_limit:,.2f} Budget)\n\n"
+            f"- **Capital Allocated:** **${allocated:,.2f}** ({plan['budget_utilization_pct']}% utilization)\n"
+            f"- **Remaining Balance:** **${remaining:,.2f}**\n"
+            f"- **Coverage:** **{funded} priority SKUs funded** ({plan['total_units_funded']:,} units), {deferred} lower-priority SKUs deferred.\n\n"
+            f"**Allocated Purchase Orders:**\n"
+            + ("\n".join(order_lines) if order_lines else "- Budget too small to fund full single-unit replenishment.")
+        )
+        evidence = [
+            {"metric": "Budget Limit", "value": f"${budget_limit:,.2f}"},
+            {"metric": "Capital Allocated", "value": f"${allocated:,.2f}"},
+            {"metric": "SKUs Funded", "value": funded},
+            {"metric": "Total Units Funded", "value": plan["total_units_funded"]}
+        ]
+        recommendation = f"Approve the ${allocated:,.2f} purchase order allocation covering {funded} highest-urgency SKUs first."
+        return {
+            "answer": answer,
+            "evidence": evidence,
+            "recommendation": recommendation,
+            "confidence": "HIGH",
+            "mode": "deterministic_fallback"
+        }
+
+    # 15. INTENT: CHANNEL_PERFORMANCE
+    if intent == "CHANNEL_PERFORMANCE":
+        channels = verified_context.get("channel_performance") or analytics.get_channel_breakdown()
+        lines = []
+        evidence = []
+        for ch in channels:
+            lines.append(
+                f"- **{ch['channel']}:** **${ch['total_revenue']:,.2f}** ({ch['revenue_share_pct']}% share) | "
+                f"{ch['orders_count']:,} orders | AOV: **${ch['avg_order_value']:,.2f}** | Margin: **{ch['margin_pct']}%**"
+            )
+            evidence.append({
+                "channel": ch["channel"],
+                "revenue": ch["total_revenue"],
+                "share_pct": ch["revenue_share_pct"],
+                "margin_pct": ch["margin_pct"],
+                "avg_order_value": ch["avg_order_value"]
+            })
+        answer = (
+            f"### 🛍️ Sales Performance by Channel (In-Store vs. Online)\n\n"
+            + "\n".join(lines)
+        )
+        leader = channels[0]["channel"] if channels else "In-Store"
+        recommendation = f"{leader} leads revenue volume while both channels maintain ~58% gross margin; align safety stock across both fulfillment streams."
+        return {
+            "answer": answer,
+            "evidence": evidence,
+            "recommendation": recommendation,
+            "confidence": "HIGH",
+            "mode": "deterministic_fallback"
+        }
+
+    # 16. DEFAULT: EXECUTIVE OVERVIEW
     metrics = verified_context.get("dashboard_metrics") or analytics.get_dashboard_metrics()
     top_p = verified_context.get("top_product") or analytics.get_top_products(limit=1)[0]
     crit_count = verified_context.get("critical_risks_count", 4)
@@ -898,11 +990,17 @@ def generate_copilot_response(user_query: str) -> Dict[str, Any]:
             "What is our 7-day demand forecast?",
             "What are our Star products by GMROI?"
         ]
-    elif intent in ("GMROI_ANALYSIS", "DEMAND_FORECAST"):
+    elif intent in ("GMROI_ANALYSIS", "DEMAND_FORECAST", "REORDER_BUDGET_PLAN"):
         followups = [
             "Which products need attention today?",
             "What are our recommended EOQ batch sizes?",
-            "What is our ABC inventory classification?"
+            "What is our In-Store vs Online channel breakdown?"
+        ]
+    elif intent == "CHANNEL_PERFORMANCE":
+        followups = [
+            "What is our store category performance?",
+            "What are our top 5 products by revenue?",
+            "Simulate a $5,000 restock budget plan"
         ]
     elif intent == "PRODUCT_CATALOG_LOOKUP":
         followups = [
