@@ -478,6 +478,7 @@ def get_category_breakdown() -> List[Dict[str, Any]]:
 
 
 def get_channel_breakdown() -> List[Dict[str, Any]]:
+    """Returns sales and profitability metrics grouped by sales channel with share and AOV."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("""
@@ -493,6 +494,15 @@ def get_channel_breakdown() -> List[Dict[str, Any]]:
     """)
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
+
+    total_rev = sum(r["total_revenue"] for r in rows)
+    for r in rows:
+        rev = r["total_revenue"]
+        orders = r["orders_count"]
+        r["revenue_share_pct"] = round((rev / total_rev * 100), 2) if total_rev > 0 else 0.0
+        r["margin_pct"] = round((r["total_profit"] / rev * 100), 2) if rev > 0 else 0.0
+        r["avg_order_value"] = round((rev / orders), 2) if orders > 0 else 0.0
+
     return rows
 
 
@@ -1091,6 +1101,86 @@ def get_demand_forecast(horizon_days: int = 7) -> Dict[str, Any]:
         "under_buffered_skus_count": under_buffered_count,
         "top_forecast_revenue_drivers": sorted(forecasted_products, key=lambda x: x["forecast_revenue"], reverse=True)[:5],
         "products": forecasted_products
+    }
+
+
+# -------------------------------------------------------------------------
+# 11. Constrained Restock Budget Allocator
+# -------------------------------------------------------------------------
+def simulate_reorder_budget(budget: float = 5000.0) -> Dict[str, Any]:
+    """
+    Allocates a constrained replenishment budget across at-risk products
+    prioritized by lowest days of inventory remaining (runway urgency).
+    """
+    budget = round(max(0.0, float(budget)), 2)
+    health = get_inventory_health()
+
+    # Prioritize items needing stock replenishment by runway urgency
+    candidates = [p for p in health if p["suggested_reorder_qty"] > 0]
+    risk_priority = {"CRITICAL": 0, "HIGH": 1, "LOW": 2, "HEALTHY": 3}
+    candidates.sort(key=lambda x: (risk_priority.get(x["risk_status"], 4), x["days_remaining"], -x["avg_daily_sales"]))
+
+    remaining_budget = budget
+    allocated_orders = []
+    deferred_items = []
+    total_units_funded = 0
+
+    for item in candidates:
+        unit_cost = float(item["unit_cost"])
+        needed_qty = int(item["suggested_reorder_qty"])
+        if unit_cost <= 0 or needed_qty <= 0:
+            continue
+
+        affordable_qty = int(remaining_budget // unit_cost)
+        order_qty = min(needed_qty, affordable_qty)
+
+        if order_qty > 0:
+            order_cost = round(order_qty * unit_cost, 2)
+            remaining_budget = round(remaining_budget - order_cost, 2)
+            total_units_funded += order_qty
+            coverage_pct = round((order_qty / needed_qty) * 100.0, 1)
+            ads = item["avg_daily_sales"]
+            projected_runway = round((item["current_stock"] + order_qty) / ads, 1) if ads > 0 else 999.0
+
+            allocated_orders.append({
+                "product_id": item["product_id"],
+                "sku": item["sku"],
+                "name": item["name"],
+                "supplier_name": item["supplier_name"],
+                "risk_status": item["risk_status"],
+                "current_days_remaining": item["days_remaining"],
+                "recommended_qty": needed_qty,
+                "allocated_qty": order_qty,
+                "coverage_pct": coverage_pct,
+                "allocation_status": "FULL" if order_qty == needed_qty else "PARTIAL",
+                "unit_cost": unit_cost,
+                "allocated_cost": order_cost,
+                "projected_days_runway": projected_runway
+            })
+        else:
+            deferred_items.append({
+                "sku": item["sku"],
+                "name": item["name"],
+                "risk_status": item["risk_status"],
+                "days_remaining": item["days_remaining"],
+                "estimated_full_cost": item["reorder_estimated_cost"]
+            })
+
+    total_allocated = round(budget - remaining_budget, 2)
+    utilization_pct = round((total_allocated / budget * 100.0), 1) if budget > 0 else 0.0
+    total_required_capital = round(sum(p["reorder_estimated_cost"] for p in candidates), 2)
+
+    return {
+        "budget_limit": budget,
+        "capital_allocated": total_allocated,
+        "remaining_budget": remaining_budget,
+        "budget_utilization_pct": utilization_pct,
+        "total_required_full_restock_capital": total_required_capital,
+        "skus_funded_count": len(allocated_orders),
+        "skus_deferred_count": len(deferred_items),
+        "total_units_funded": total_units_funded,
+        "allocated_orders": allocated_orders,
+        "deferred_items": deferred_items[:10]
     }
 
 
