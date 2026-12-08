@@ -201,3 +201,18 @@ def test_api_product_details_found_and_not_found(client):
     # Lookup non-existent product returns 404
     res_404 = client.get("/api/products/NonExistentProductXYZ")
     assert res_404.status_code == 404
+
+
+def test_api_inventory_reorder_plan(client):
+    """GET /api/inventory/reorder-plan simulates prioritized restock allocation."""
+    res = client.get("/api/inventory/reorder-plan?budget=5000")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["budget_limit"] == 5000.0
+    assert data["capital_allocated"] <= 5000.0
+    assert data["skus_funded_count"] > 0
+    assert len(data["allocated_orders"]) == data["skus_funded_count"]
+
+    # Negative budget returns HTTP 400
+    res_err = client.get("/api/inventory/reorder-plan?budget=-100")
+    assert res_err.status_code == 400

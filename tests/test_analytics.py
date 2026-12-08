@@ -238,3 +238,30 @@ def test_demand_forecast():
         assert 0.0 <= p["stockout_probability_pct"] <= 100.0
         assert p["lead_time_days"] >= 1
         assert p["daily_sales_std_dev"] >= 0.0
+
+
+def test_channel_breakdown_enriched():
+    """Verify channel breakdown includes share percentage, margin, and AOV."""
+    channels = analytics.get_channel_breakdown()
+    assert len(channels) == 2
+    total_share = sum(c["revenue_share_pct"] for c in channels)
+    assert abs(total_share - 100.0) < 0.1
+    for c in channels:
+        assert c["margin_pct"] > 0.0
+        assert c["avg_order_value"] > 0.0
+
+
+def test_simulate_reorder_budget():
+    """Verify constrained reorder budget simulation prioritizes urgency without overspending."""
+    plan = analytics.simulate_reorder_budget(budget=5000.0)
+    assert plan["budget_limit"] == 5000.0
+    assert 0.0 < plan["capital_allocated"] <= 5000.0
+    assert abs((plan["capital_allocated"] + plan["remaining_budget"]) - 5000.0) < 0.01
+    assert plan["skus_funded_count"] > 0
+    assert plan["allocated_orders"][0]["risk_status"] == "CRITICAL"
+
+    # Verify zero budget edge case
+    zero_plan = analytics.simulate_reorder_budget(budget=0.0)
+    assert zero_plan["capital_allocated"] == 0.0
+    assert zero_plan["skus_funded_count"] == 0
+    assert zero_plan["skus_deferred_count"] > 0

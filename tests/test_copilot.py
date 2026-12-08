@@ -30,6 +30,8 @@ def test_intent_classification():
         ("What is our inventory turnover ratio?", "INVENTORY_TURNOVER"),
         ("What is our store GMROI performance?", "GMROI_ANALYSIS"),
         ("Forecast our demand for the next 7 days", "DEMAND_FORECAST"),
+        ("Simulate a $3,000 restock budget plan", "REORDER_BUDGET_PLAN"),
+        ("How much do we sell online vs in-store?", "CHANNEL_PERFORMANCE"),
         ("Do we sell iPhones?", "PRODUCT_CATALOG_LOOKUP"),
         ("What is our category performance?", "CATEGORY_PERFORMANCE"),
         ("Show me daily sales trends", "SALES_TRENDS"),
@@ -89,6 +91,24 @@ def test_copilot_demand_forecast_answer():
     assert "Predictive Demand Forecast" in res["answer"]
     assert "Projected Store Revenue" in res["answer"]
     assert len(res["evidence_metrics"]) == 3
+
+
+def test_copilot_reorder_budget_answer():
+    """Verify budget simulation query parses dollar cap and generates priority PO plan."""
+    res = copilot.generate_copilot_response("Simulate a $3,000 restock budget plan")
+    assert res["intent"] == "REORDER_BUDGET_PLAN"
+    assert "$3,000.00" in res["answer"]
+    assert "Capital Allocated" in res["answer"]
+    assert len(res["evidence_metrics"]) == 4
+
+
+def test_copilot_channel_performance_answer():
+    """Verify channel query reports In-Store and Online metrics."""
+    res = copilot.generate_copilot_response("How much do we sell online vs in-store?")
+    assert res["intent"] == "CHANNEL_PERFORMANCE"
+    assert "In-Store" in res["answer"]
+    assert "Online" in res["answer"]
+    assert len(res["evidence_metrics"]) == 2
 
 
 def test_iphone_zero_hallucination():
