@@ -270,7 +270,11 @@ function renderCategoryChart(categories) {
                 },
                 tooltip: {
                     callbacks: {
-                        label: (ctx) => ` ${ctx.label}: $${ctx.raw.toLocaleString()} (${ctx.parsed}%)`
+                        label: (ctx) => {
+                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : 0;
+                            return ` ${ctx.label}: $${ctx.raw.toLocaleString()} (${pct}%)`;
+                        }
                     }
                 }
             },

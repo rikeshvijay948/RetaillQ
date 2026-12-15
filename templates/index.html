@@ -319,8 +319,11 @@
                             <option value="Healthy">🟢 Healthy Supply</option>
                         </select>
                     </div>
-                    <div class="flex items-center space-x-3 self-end sm:self-center">
-                        <span id="inv-match-count" class="text-xs text-slate-400">Showing 25 of 25 products</span>
+                    <div class="flex items-center space-x-2 self-end sm:self-center">
+                        <span id="inv-match-count" class="text-xs text-slate-400 mr-1">Showing 25 of 25 products</span>
+                        <a href="/api/export/inventory-report" download="retailiq_inventory_report.csv" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold shadow-sm transition-all whitespace-nowrap">
+                            <i class="fa-solid fa-table-list mr-1.5"></i> Export Report (CSV)
+                        </a>
                         <a href="/api/export/purchase-orders" download="retailiq_purchase_orders.csv" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-all whitespace-nowrap">
                             <i class="fa-solid fa-file-csv mr-1.5"></i> Export POs (CSV)
                         </a>
