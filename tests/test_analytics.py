@@ -265,3 +265,22 @@ def test_simulate_reorder_budget():
     assert zero_plan["capital_allocated"] == 0.0
     assert zero_plan["skus_funded_count"] == 0
     assert zero_plan["skus_deferred_count"] > 0
+
+
+def test_weekday_performance():
+    """Verify Monday-Sunday sales aggregation and weekend revenue lift."""
+    wd = analytics.get_weekday_performance()
+    assert len(wd["daily_breakdown"]) == 7
+    assert wd["peak_day"] == "Saturday"
+    assert wd["weekend_avg_daily_revenue"] > wd["weekday_avg_daily_revenue"]
+    assert wd["weekend_lift_pct"] > 20.0
+
+
+def test_generate_inventory_report_csv():
+    """Verify inventory report CSV combines ABC class, EOQ, and valuation across 25 SKUs."""
+    csv_text = analytics.generate_inventory_report_csv()
+    lines = csv_text.strip().splitlines()
+    assert len(lines) == 26  # 1 header + 25 SKUs
+    header = lines[0].split(",")
+    for col in ("SKU", "ABC_Class", "Days_Runway", "EOQ_Units", "Stock_Valuation_Cost", "Risk_Status"):
+        assert col in header

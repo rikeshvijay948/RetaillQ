@@ -32,6 +32,7 @@ def test_intent_classification():
         ("Forecast our demand for the next 7 days", "DEMAND_FORECAST"),
         ("Simulate a $3,000 restock budget plan", "REORDER_BUDGET_PLAN"),
         ("How much do we sell online vs in-store?", "CHANNEL_PERFORMANCE"),
+        ("What is our busiest day of the week and weekend lift?", "WEEKDAY_PERFORMANCE"),
         ("Do we sell iPhones?", "PRODUCT_CATALOG_LOOKUP"),
         ("What is our category performance?", "CATEGORY_PERFORMANCE"),
         ("Show me daily sales trends", "SALES_TRENDS"),
@@ -109,6 +110,15 @@ def test_copilot_channel_performance_answer():
     assert "In-Store" in res["answer"]
     assert "Online" in res["answer"]
     assert len(res["evidence_metrics"]) == 2
+
+
+def test_copilot_weekday_performance_answer():
+    """Verify weekday/weekend query surfaces Saturday peak and weekend lift."""
+    res = copilot.generate_copilot_response("What is our busiest day of week and weekend lift?")
+    assert res["intent"] == "WEEKDAY_PERFORMANCE"
+    assert "Saturday" in res["answer"]
+    assert "Weekend Lift" in str(res["evidence_metrics"])
+    assert len(res["evidence_metrics"]) == 4
 
 
 def test_iphone_zero_hallucination():

@@ -216,3 +216,21 @@ def test_api_inventory_reorder_plan(client):
     # Negative budget returns HTTP 400
     res_err = client.get("/api/inventory/reorder-plan?budget=-100")
     assert res_err.status_code == 400
+
+
+def test_api_sales_weekdays(client):
+    """GET /api/sales/weekdays returns 7-day breakdown and weekend lift."""
+    res = client.get("/api/sales/weekdays")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["peak_day"] == "Saturday"
+    assert len(data["daily_breakdown"]) == 7
+
+
+def test_api_export_inventory_report(client):
+    """GET /api/export/inventory-report returns downloadable full catalog CSV."""
+    res = client.get("/api/export/inventory-report")
+    assert res.status_code == 200
+    assert "text/csv" in res.headers["content-type"]
+    assert "ABC_Class" in res.text
+    assert len(res.text.strip().splitlines()) == 26
