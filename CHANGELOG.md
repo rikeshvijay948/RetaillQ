@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2026-12-15
+
+### Added
+- **Weekday vs. Weekend Sales Performance (`analytics.get_weekday_performance`)**:
+  - Aggregates 30-day sales records across Monday-Sunday, surfacing Saturday as peak revenue day ($5,245.97/day) and +36.9% average weekend lift vs. weekdays.
+  - Exposed via `GET /api/sales/weekdays` and wired to Copilot intent `WEEKDAY_PERFORMANCE`.
+- **Full Catalog Inventory Analytics CSV Report (`analytics.generate_inventory_report_csv`)**:
+  - Combines SKU stock levels, ABC classification tier, Days Runway, Wilson EOQ batch sizes, valuation, and risk status into an RFC 4180 CSV export.
+  - Exposed via `GET /api/export/inventory-report` with an **Export Report (CSV)** button in the Inventory Intelligence UI.
+- **Test Suite & Documentation Updates**:
+  - Added 5 unit, API, and Copilot tests across `tests/` bringing total automated coverage to **60 passing tests**.
+
+### Fixed
+- Corrected the Category Revenue Donut Chart tooltip in `static/js/app.js` to display each category's percentage share rather than its raw dollar value.
+
+---
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

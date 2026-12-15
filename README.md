@@ -45,13 +45,13 @@ Visit **[http://localhost:8000](http://localhost:8000)**.
 
 ## 🧪 Automated Test Suite
 
-RetailIQ includes an extensive 55-test automated verification suite covering database integrity, mathematical constraints, risk thresholds, API responses, and zero-hallucination guarantees:
+RetailIQ includes an extensive 60-test automated verification suite covering database integrity, mathematical constraints, risk thresholds, API responses, and zero-hallucination guarantees:
 
 ```bash
 pytest -v
 ```
 
-All 55 tests run across Linux and Windows in continuous integration on every commit and pull request.
+All 60 tests run across Linux and Windows in continuous integration on every commit and pull request.
 
 ---
 
@@ -125,6 +125,7 @@ All 55 tests run across Linux and Windows in continuous integration on every com
 | `GET` | `/api/health` | Service health check and AI engine configuration status |
 | `GET` | `/api/kpis` | Executive revenue, profit, units sold, and valuation metrics |
 | `GET` | `/api/sales/trends` | 30-day time-series daily revenue and profit array |
+| `GET` | `/api/sales/weekdays` | Monday-Sunday sales breakdown and weekend revenue lift |
 | `GET` | `/api/categories` | Revenue, profit, and stock valuation grouped by category |
 | `GET` | `/api/channels` | Sales distribution breakdown by channel (In-Store vs Online) |
 | `GET` | `/api/top-products` | Top revenue-driving products (`limit` and `sort_by` params) |
@@ -140,6 +141,7 @@ All 55 tests run across Linux and Windows in continuous integration on every com
 | `GET` | `/api/risks` | Imminent stockout risk SKUs sorted by runway urgency |
 | `GET` | `/api/suppliers` | Supplier lead times, supplied SKUs, and risk exposure |
 | `GET` | `/api/export/purchase-orders` | Downloadable CSV purchase orders for products needing reorder |
+| `GET` | `/api/export/inventory-report` | Downloadable CSV combining stock health, ABC class, and EOQ targets across all SKUs |
 | `POST` | `/api/copilot/chat` | Evidence-grounded natural-language query resolution |
 
 ---
@@ -157,6 +159,7 @@ All 55 tests run across Linux and Windows in continuous integration on every com
 - *"What is our inventory turnover ratio and slow moving stock?"* → Turnover ratio ($35.65\times$), Days Sales of Inventory, and tied-up capital.
 - *"Simulate a $5,000 restock budget plan"* → Prioritizes highest-urgency stockouts within capital constraints.
 - *"How much do we sell online vs in-store?"* → Compares In-Store vs. Online revenue share, margin, and AOV.
+- *"What is our busiest day of week and weekend lift?"* → Reveals Saturday peak ($5,245.97/day) and +36.9% weekend lift.
 - *"Who are our suppliers?"* → Summarizes supplier lead times, product volume, and risk exposure.
 - *"Do we sell iPhones?"* → Explicitly confirms item is not in the dataset (zero hallucination).
 
