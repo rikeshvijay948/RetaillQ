@@ -224,7 +224,18 @@ def classify_intent(query: str) -> Tuple[str, str, Dict[str, Any]]:
         }
         return intent, func_name, context
 
-    # 13. PRODUCT CATALOG LOOKUP (Specific product existence or inquiry)
+    # 13. WEEKDAY VS WEEKEND SALES PERFORMANCE
+    if any(k in q for k in ["weekend", "weekday", "weekdays", "weekends", "busiest day", "peak day", "day of week", "saturday", "sunday"]):
+        intent = "WEEKDAY_PERFORMANCE"
+        func_name = "analytics.get_weekday_performance()"
+        wd_data = analytics.get_weekday_performance()
+        context = {
+            "intent": intent,
+            "weekday_performance": wd_data
+        }
+        return intent, func_name, context
+
+    # 14. PRODUCT CATALOG LOOKUP (Specific product existence or inquiry)
     candidate_name = extract_potential_product_name(query)
     if candidate_name or any(k in q for k in ["sell", "iphone", "iphones", "have", "stock of", "details for", "tell me about", "find product", "search for"]):
         prod_query = candidate_name if candidate_name else ("iPhone" if "iphone" in q else query)
@@ -859,7 +870,43 @@ def build_deterministic_answer(user_query: str, intent: str, verified_context: D
             "mode": "deterministic_fallback"
         }
 
-    # 16. DEFAULT: EXECUTIVE OVERVIEW
+    # 16. INTENT: WEEKDAY_PERFORMANCE
+    if intent == "WEEKDAY_PERFORMANCE":
+        wd = verified_context.get("weekday_performance") or analytics.get_weekday_performance()
+        wkday_avg = wd["weekday_avg_daily_revenue"]
+        wkend_avg = wd["weekend_avg_daily_revenue"]
+        lift = wd["weekend_lift_pct"]
+        peak = wd["peak_day"]
+        peak_rev = wd["peak_day_avg_revenue"]
+        daily_lines = [
+            f"- **{d['day_of_week']}:** ${d['avg_daily_revenue']:,.2f}/day ({d['avg_daily_orders']} orders/day)"
+            for d in wd.get("daily_breakdown", [])
+        ]
+
+        answer = (
+            f"### 📅 Weekday vs. Weekend Sales Performance\n\n"
+            f"- **Weekend Avg Daily Revenue:** **${wkend_avg:,.2f}** (**+{lift}%** lift vs. weekdays)\n"
+            f"- **Weekday Avg Daily Revenue:** **${wkday_avg:,.2f}**\n"
+            f"- **Peak Sales Day:** **{peak}** (${peak_rev:,.2f} avg daily revenue)\n\n"
+            f"**Day-of-Week Breakdown:**\n"
+            + "\n".join(daily_lines)
+        )
+        evidence = [
+            {"metric": "Weekend Avg Daily Revenue", "value": f"${wkend_avg:,.2f}"},
+            {"metric": "Weekday Avg Daily Revenue", "value": f"${wkday_avg:,.2f}"},
+            {"metric": "Weekend Lift", "value": f"+{lift}%"},
+            {"metric": "Peak Sales Day", "value": f"{peak} (${peak_rev:,.2f}/day)"}
+        ]
+        recommendation = f"Schedule inbound replenishment deliveries prior to {peak} to absorb the +{lift}% weekend demand surge."
+        return {
+            "answer": answer,
+            "evidence": evidence,
+            "recommendation": recommendation,
+            "confidence": "HIGH",
+            "mode": "deterministic_fallback"
+        }
+
+    # 17. DEFAULT: EXECUTIVE OVERVIEW
     metrics = verified_context.get("dashboard_metrics") or analytics.get_dashboard_metrics()
     top_p = verified_context.get("top_product") or analytics.get_top_products(limit=1)[0]
     crit_count = verified_context.get("critical_risks_count", 4)
@@ -996,7 +1043,7 @@ def generate_copilot_response(user_query: str) -> Dict[str, Any]:
             "What are our recommended EOQ batch sizes?",
             "What is our In-Store vs Online channel breakdown?"
         ]
-    elif intent == "CHANNEL_PERFORMANCE":
+    elif intent in ("CHANNEL_PERFORMANCE", "WEEKDAY_PERFORMANCE"):
         followups = [
             "What is our store category performance?",
             "What are our top 5 products by revenue?",

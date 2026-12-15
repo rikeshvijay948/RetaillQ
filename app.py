@@ -27,7 +27,7 @@ database.init_db(force_reseed=False)
 app = FastAPI(
     title="RetailIQ - Sales & Inventory Copilot",
     description="Deterministic retail operations engine with evidence-grounded Gemini AI copilot.",
-    version="1.3.0"
+    version="1.4.0"
 )
 
 # Enable CORS for local convenience
@@ -84,6 +84,12 @@ async def get_kpis():
 async def get_sales_trends():
     """Returns 30-day time-series revenue and profit trends."""
     return analytics.get_sales_trends()
+
+
+@app.get("/api/sales/weekdays")
+async def get_weekday_sales():
+    """Returns Monday-Sunday performance breakdown and weekend revenue lift."""
+    return analytics.get_weekday_performance()
 
 
 @app.get("/api/categories")
@@ -186,6 +192,17 @@ async def export_purchase_orders():
         content=csv_data,
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=retailiq_purchase_orders.csv"}
+    )
+
+
+@app.get("/api/export/inventory-report")
+async def export_inventory_report():
+    """Generates and downloads an RFC 4180-compliant CSV with stock health, ABC class, and EOQ targets across all SKUs."""
+    csv_data = analytics.generate_inventory_report_csv()
+    return Response(
+        content=csv_data,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=retailiq_inventory_report.csv"}
     )
 
 
