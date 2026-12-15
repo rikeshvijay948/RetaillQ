@@ -7,6 +7,7 @@ All facts are strictly verified and deterministic (Zero AI hallucination).
 import io
 import csv
 import math
+import datetime
 import sqlite3
 from typing import Dict, List, Any, Optional
 from database import get_db_connection
@@ -1182,6 +1183,131 @@ def simulate_reorder_budget(budget: float = 5000.0) -> Dict[str, Any]:
         "allocated_orders": allocated_orders,
         "deferred_items": deferred_items[:10]
     }
+
+
+# -------------------------------------------------------------------------
+# 12. Weekday vs. Weekend Performance & Catalog CSV Export
+# -------------------------------------------------------------------------
+def get_weekday_performance() -> Dict[str, Any]:
+    """
+    Aggregates sales revenue, order volume, and units sold by day of week (Mon-Sun),
+    quantifying weekend demand lift versus weekday baseline.
+    """
+    trends = get_sales_by_day()
+    day_order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    buckets = {
+        day: {"day_of_week": day, "days_recorded": 0, "orders_count": 0, "total_units_sold": 0, "total_revenue": 0.0}
+        for day in day_order
+    }
+
+    for row in trends:
+        dt = datetime.date.fromisoformat(row["date"])
+        dow = dt.strftime("%A")
+        b = buckets[dow]
+        b["days_recorded"] += 1
+        b["orders_count"] += int(row["orders_count"])
+        b["total_units_sold"] += int(row["total_units_sold"])
+        b["total_revenue"] += float(row["revenue"])
+
+    breakdown = []
+    weekday_rev, weekday_days = 0.0, 0
+    weekend_rev, weekend_days = 0.0, 0
+
+    for day in day_order:
+        b = buckets[day]
+        n = b["days_recorded"]
+        avg_rev = round(b["total_revenue"] / n, 2) if n > 0 else 0.0
+        avg_orders = round(b["orders_count"] / n, 1) if n > 0 else 0.0
+        is_weekend = day in ("Saturday", "Sunday")
+
+        if is_weekend:
+            weekend_rev += b["total_revenue"]
+            weekend_days += n
+        else:
+            weekday_rev += b["total_revenue"]
+            weekday_days += n
+
+        breakdown.append({
+            "day_of_week": day,
+            "is_weekend": is_weekend,
+            "days_recorded": n,
+            "orders_count": b["orders_count"],
+            "total_units_sold": b["total_units_sold"],
+            "total_revenue": round(b["total_revenue"], 2),
+            "avg_daily_revenue": avg_rev,
+            "avg_daily_orders": avg_orders
+        })
+
+    avg_weekday_daily_rev = round(weekday_rev / weekday_days, 2) if weekday_days > 0 else 0.0
+    avg_weekend_daily_rev = round(weekend_rev / weekend_days, 2) if weekend_days > 0 else 0.0
+    weekend_lift_pct = (
+        round(((avg_weekend_daily_rev - avg_weekday_daily_rev) / avg_weekday_daily_rev) * 100.0, 1)
+        if avg_weekday_daily_rev > 0 else 0.0
+    )
+    peak_day = max(breakdown, key=lambda x: x["avg_daily_revenue"]) if breakdown else None
+
+    return {
+        "weekday_avg_daily_revenue": avg_weekday_daily_rev,
+        "weekend_avg_daily_revenue": avg_weekend_daily_rev,
+        "weekend_lift_pct": weekend_lift_pct,
+        "peak_day": peak_day["day_of_week"] if peak_day else None,
+        "peak_day_avg_revenue": peak_day["avg_daily_revenue"] if peak_day else 0.0,
+        "daily_breakdown": breakdown
+    }
+
+
+def generate_inventory_report_csv() -> str:
+    """
+    Generates an RFC 4180-compliant CSV inventory intelligence report combining
+    stock health, ABC classification, EOQ batch targets, and valuation across all SKUs.
+    """
+    health = get_inventory_health()
+    abc = get_abc_classification()
+    eoq_map = {item["sku"]: item["eoq_units"] for item in get_eoq_analysis()}
+
+    abc_map = {}
+    for tier, key in [("A", "class_a_products"), ("B", "class_b_products"), ("C", "class_c_products")]:
+        for item in abc.get(key, []):
+            abc_map[item["sku"]] = tier
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "SKU",
+        "Product_Name",
+        "Category",
+        "Supplier_Name",
+        "ABC_Class",
+        "Current_Stock",
+        "Reorder_Point",
+        "Avg_Daily_Sales",
+        "Days_Runway",
+        "EOQ_Units",
+        "Unit_Cost",
+        "Stock_Valuation_Cost",
+        "Risk_Status"
+    ])
+
+    for item in health:
+        sku = item["sku"]
+        valuation = round(item["current_stock"] * item["unit_cost"], 2)
+        writer.writerow([
+            sku,
+            item["name"],
+            item["category"],
+            item["supplier_name"],
+            abc_map.get(sku, "C"),
+            item["current_stock"],
+            item["reorder_level"],
+            item["avg_daily_sales"],
+            item["days_remaining"],
+            eoq_map.get(sku, 0),
+            f"{item['unit_cost']:.2f}",
+            f"{valuation:.2f}",
+            item["risk_status"]
+        ])
+
+    return output.getvalue()
 
 
 
